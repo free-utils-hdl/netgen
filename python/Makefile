@@ -22,7 +22,7 @@ $(DESTDIR)${INSTALL_PYDIR}/helpwindow.py:
 	${RM} $@
 	${CP} helpwindow.py $@
 
-lvs_manager.py: lvs_manager.py.in
+lvs_manager.py: lvs_manager.py.in ${NETGENDIR}/defs.mak
 	sed -e '/SUBST_SCRIPT_DIR/s#SUBST_SCRIPT_DIR#$(SCRIPTINSTALL)#' \
 		lvs_manager.py.in > lvs_manager.py
 

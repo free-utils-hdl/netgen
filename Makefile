@@ -90,7 +90,8 @@ uninstall:
 	@echo --- removing installed netgen files
 	for dir in ${PROGRAMS} ${INSTALL_CAD_DIRS}; do \
 		(cd $$dir && ${MAKE} uninstall) || exit 1; done
-	@for d in ${UNINSTALL_DIRS}; do rmdir "$$d" 2>/dev/null; done; true
+	@for d in ${UNINSTALL_DIRS}; do rmdir "$$d" 2>/dev/null; done; \
+	 for d in ${UNINSTALL_DIRS}; do rmdir "$$d" 2>/dev/null; done; true
 
 clean:
 	for dir in ${MODULES} ${PROGRAMS} ${UNUSED_MODULES}; do \

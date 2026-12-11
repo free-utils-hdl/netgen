@@ -68,6 +68,7 @@ LIB_SPECS              = @LIB_SPECS@
 LIB_SPECS_NOSTUB       = @LIB_SPECS_NOSTUB@
 WISH_EXE	       = @WISH_EXE@
 TCL_LIB_DIR	       = @TCL_LIB_DIR@
+TCL_DLL_DIR	       = @TCL_DLL_DIR@
 EXTRA_CFLAGS	       =
 
 CC                     = @CC@

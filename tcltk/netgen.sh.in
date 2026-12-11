@@ -19,6 +19,28 @@
 
 tcl_dir_resolved=TCL_DIR
 py_dir_resolved=PY_DIR
+
+# If this script was installed with a different prefix than the one used at
+# compile time (or is run from a different POSIX layer, e.g. Cygwin vs.
+# MSYS2), prefer the run-time files that live next to it:
+#    <prefix>/bin/netgen  ->  <prefix>/lib/netgen/{tcl,python}
+self=$0
+case $self in
+   */*) ;;
+   *)   self=$(command -v -- "$self" 2>/dev/null) || self=$0 ;;
+esac
+case $self in
+   */*)
+      bindir=$(cd "$(dirname "$self")" 2>/dev/null && pwd)
+      if [ -f "$bindir/../lib/netgen/tcl/netgen.tcl" ]; then
+         tcl_dir_resolved="$bindir/../lib/netgen/tcl"
+      fi
+      if [ -d "$bindir/../lib/netgen/python" ]; then
+         py_dir_resolved="$bindir/../lib/netgen/python"
+      fi
+      ;;
+esac
+
 if [ -n "$CAD_ROOT" ]; then
    if [ -f "$CAD_ROOT/netgen/tcl/netgen.tcl" ]; then
       tcl_dir_resolved="$CAD_ROOT/netgen/tcl"
@@ -27,17 +49,56 @@ if [ -n "$CAD_ROOT" ]; then
       py_dir_resolved="$CAD_ROOT/netgen/python"
    fi
 fi
+# Convert the directories to the form the consumer expects.
+#
+# A native (MSYS2/MinGW) Tcl/Tk cannot open POSIX-only paths such as
+# /usr/local or /ucrt64; it reads them as C:\usr\local and C:\ucrt64, so
+# it needs the "C:/..." form.  Cygwin's Tcl is the opposite: it treats a
+# "C:..." path as relative and prefixes the current directory, so it
+# needs Cygwin paths.  netgenexec.exe is always a native program and
+# therefore always wants the "C:/..." form.
+tcl_dir_native=$tcl_dir_resolved
+py_dir_native=$py_dir_resolved
+if command -v cygpath >/dev/null 2>&1; then
+   tcl_dir_native=$(cygpath -m "$tcl_dir_resolved")
+   py_dir_native=$(cygpath -m "$py_dir_resolved")
+   case $(uname -o 2>/dev/null) in
+      Cygwin)
+         tcl_dir_resolved=$(cygpath -u "$tcl_dir_native")
+         py_dir_resolved=$(cygpath -u "$py_dir_native")
+         ;;
+      *)
+         tcl_dir_resolved=$tcl_dir_native
+         py_dir_resolved=$py_dir_native
+         ;;
+   esac
+fi
+NETGEN_TCLDIR=$tcl_dir_native
+export NETGEN_TCLDIR
+
 TKCON=true
 BATCH=
 GUI=
 NETGEN_WISH=${NETGEN_WISH:-WISH_EXE}
+# Fall back to whatever "wish" is on the PATH if the compiled-in one is not
+# usable in this environment.
+[ -x "$NETGEN_WISH" ] || NETGEN_WISH=wish
 export NETGEN_WISH
 
-# Hacks for Cygwin
-if [ ${TERM:=""} = "cygwin" ]; then
-   export PATH="$PATH:TCLLIB_DIR"
-   export DISPLAY=${DISPLAY:=":0"}
-fi
+# When this installation was built by MSYS2 and is started from Cygwin, the
+# Windows loader still has to find tcl86.dll, which lives in the MSYS2 "bin"
+# directory, so add the native form of that directory to PATH.
+case $(uname -o 2>/dev/null) in
+   Cygwin)
+      if [ -n "TCL_DLL_DIR" ]; then
+         tcl_dll_dir=$(cygpath -u "TCL_DLL_DIR" 2>/dev/null) || tcl_dll_dir="TCL_DLL_DIR"
+         export PATH="$PATH:$tcl_dll_dir"
+      elif [ -n "TCLLIB_DIR" ]; then
+         export PATH="$PATH:TCLLIB_DIR"
+      fi
+      export DISPLAY=${DISPLAY:=":0"}
+      ;;
+esac
 
 # Preserve quotes in arguments (thanks, Stackoverflow!)
 arglist=''
